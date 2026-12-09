@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>青空战机 · 3D 竖版空战射击</title>
+  <meta name="description" content="2.5D 竖版卷轴空战：单指拖动、自动开火，击落敌机、摧毁地面防空、挑战每关 Boss。无需登录，离线可玩。">
+  <meta name="theme-color" content="#8fc9ff">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="青空战机">
+  <script>
+    try { const t = (JSON.parse(localStorage.getItem("kongzhan:v1") || "{}").set || {}).theme || "auto";
+      document.documentElement.dataset.theme = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl" aria-label="游戏画面"></canvas>
+    <div id="haze"></div><div id="flash"></div><div id="hurtfx"></div>
+  </div>
+
+  <!-- 游戏中 HUD -->
+  <div id="hud" hidden>
+    <div class="hud-top">
+      <button class="ibtn" id="pauseBtn" aria-label="暂停">❚❚</button>
+      <div class="hud-mid">
+        <div class="score" id="score" aria-live="off">0</div>
+        <div class="sub" id="stageTxt"></div>
+      </div>
+      <div class="hearts" id="hearts" aria-label="生命"></div>
+    </div>
+    <div class="bossbar" id="bossBar" hidden><span id="bossName"></span><div class="track"><i id="bossFill"></i></div></div>
+    <div class="combo" id="combo"></div>
+    <div class="pop" id="pop"></div>
+    <div class="warn" id="warn" hidden>⚠ WARNING ⚠<small>强敌接近</small></div>
+    <div class="hud-bottom">
+      <div class="wl" id="wl"></div>
+      <button class="bomb" id="bombBtn" aria-label="炸弹"><span>💣</span><b id="bombN">2</b></button>
+    </div>
+  </div>
+
+  <!-- 首页 -->
+  <section class="screen" id="home">
+    <div class="home-top">
+      <button class="ibtn" id="themeBtn" aria-label="切换深浅色">◐</button>
+      <button class="ibtn" id="installBtn" hidden aria-label="安装到桌面">⤓</button>
+      <button class="ibtn" id="setBtn" aria-label="设置">⚙</button>
+    </div>
+    <div class="logo">
+      <h1>青空战机</h1>
+      <p>单指拖动 · 自动开火 · 击落一切来敌</p>
+    </div>
+    <div class="home-actions">
+      <div class="best"><span class="pill" id="diffBadge"></span><span id="bestTxt"></span></div>
+      <button class="big" id="playBtn"><b>开始出击</b><small>电脑：方向键 / WASD 移动，空格投弹</small></button>
+    </div>
+  </section>
+
+  <!-- 弹层 -->
+  <section class="screen dim" id="pause" hidden>
+    <div class="panel">
+      <h2>暂停</h2>
+      <p class="muted" id="pauseInfo"></p>
+      <button class="big" id="resumeBtn"><b>继续</b></button>
+      <div class="row"><button class="btn" id="restartBtn">重新开始</button><button class="btn" id="pauseSet">设置</button><button class="btn" id="quitBtn">退出</button></div>
+    </div>
+  </section>
+
+  <section class="screen dim" id="result" hidden>
+    <div class="panel">
+      <div class="r-badge" id="rBadge"></div>
+      <h2>任务结束</h2>
+      <div class="r-score" id="rScore">0</div>
+      <div class="r-stats" id="rStats"></div>
+      <button class="big" id="againBtn"><b>再来一局</b></button>
+      <div class="row"><button class="btn" id="shareBtn">分享战绩</button><button class="btn" id="rHome">返回首页</button></div>
+    </div>
+  </section>
+
+  <section class="screen dim" id="settings" hidden>
+    <div class="panel">
+      <h2>设置</h2>
+      <div class="set"><span>难度</span><div class="seg" id="diffSeg"><button data-d="easy">轻松</button><button data-d="normal">标准</button><button data-d="hard">困难</button></div><small class="muted small" id="diffDesc" style="width:100%"></small></div>
+      <div class="set"><span>操作灵敏度</span><div class="seg" id="sensSeg"><button data-s="1">慢</button><button data-s="1.4">中</button><button data-s="1.9">快</button></div></div>
+      <label class="set"><span>音效</span><input type="checkbox" class="sw" data-set="sound"></label>
+      <label class="set"><span>背景音乐</span><input type="checkbox" class="sw" data-set="music"></label>
+      <label class="set"><span>振动</span><input type="checkbox" class="sw" data-set="vib"></label>
+      <div class="set"><span>画质</span><div class="seg" id="qualSeg"><button data-q="low">省电</button><button data-q="high">高清</button></div></div>
+      <div class="set"><span>主题</span><div class="seg" id="themeSeg"><button data-th="auto">跟随系统</button><button data-th="light">浅色</button><button data-th="dark">深色</button></div></div>
+      <div class="row"><button class="btn danger" id="resetBtn">清除记录</button><button class="btn" id="setDone">完成</button></div>
+      <p class="muted small">难度改动在下一局生效。记录只保存在本机浏览器里，不需要登录。</p>
+    </div>
+  </section>
+
+  <section class="screen dim" id="tip" hidden>
+    <div class="panel">
+      <div class="tip-icon">✈️</div>
+      <h2>出击指南</h2>
+      <p>在屏幕上任意位置<b>拖动</b>来移动战机，<b>自动开火</b>。<br>
+      拾取 <b class="c-p">P</b> 升级火力，<b class="c-b">B</b> 获得炸弹，<b class="c-h">♥</b> 恢复生命。<br>
+      右下角 💣 清除全屏子弹并重创敌人。<br>
+      被击中会降一级火力，小心 Boss！</p>
+      <button class="big" id="tipOk"><b>知道了，起飞</b></button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:2rem;text-align:center">需要启用 JavaScript 才能玩。</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

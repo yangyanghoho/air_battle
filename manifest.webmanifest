@@ -1,0 +1,19 @@
+{
+  "name": "青空战机 · 3D 竖版空战射击",
+  "short_name": "青空战机",
+  "description": "单指拖动、自动开火的 2.5D 竖版空战射击。击落敌机、摧毁地面防空、挑战 Boss。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#8fc9ff",
+  "theme_color": "#8fc9ff",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
